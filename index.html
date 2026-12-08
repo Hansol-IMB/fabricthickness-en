@@ -71,7 +71,7 @@
     <div style="margin-top:8px">
       <label>Fabric Type</label>
       <label for="fabricSearch">Fabric Search</label>
-      <input id="fabricSearch" type="search" placeholder="Search all categories by name" autocomplete="off" />
+      <input id="fabricSearch" type="search" placeholder="Search by English or Korean name / 한글 검색" autocomplete="off" />
       <select id="fabric" aria-label="Fabric Type" style="margin-top:8px"></select>
       <div id="fabricSearchStatus" class="small muted" aria-live="polite"></div>
     </div>
@@ -339,8 +339,105 @@
       document.querySelectorAll(".catbtn").forEach(el=>el.classList.toggle("active", el.dataset.cat === cat));
     }
 
+    // Korean aliases correspond to the existing English fabric names.
+    const KOREAN_FABRIC_NAMES = {
+  "◎ Innocence AT 75mm": "◎ 이노센스 AT 75",
+  "Shangrila Solid": "샹그릴라 솔리드",
+  "Shangrila Blackout": "샹그릴라 암막",
+  "Innocence 75mm": "이노센스 75",
+  "◎ TWG Gold": "◎ TWG GOLD 골드",
+  "◎ Metal": "◎ 메탈",
+  "◎ Amber": "◎ 앰버",
+  "Sparkle": "스파클",
+  "◎ Acaba2 (Semi Blackout)": "◎ Acaba Ⅱ 암막 아카바 아까바",
+  "◎ Alpine": "◎ Alpine 알파인",
+  "◎ Belita": "◎ Belita 벨리타",
+  "◎ Celestial": "◎ Celestial 셀레스티얼",
+  "◎ Evere (Semi Blackout)": "◎ Evere 암막 에베레 에버",
+  "◎ Daisy (Semi Blackout)": "◎ 데이지 암막",
+  "◎ Delos (Blackout)": "◎ 델로스 암막",
+  "◎ Lento (Semi Blackout)": "◎ 렌토 암막",
+  "◎ Lewis": "◎ 루이스",
+  "◎ Linen B/O (Semi Blackout)": "◎ 린넨 암막",
+  "◎ Malta": "◎ 몰타",
+  "◎ Bailey": "◎ 베일리",
+  "◎ Abyss": "◎ 아비스",
+  "◎ Camilla (Blackout)": "◎ 카밀라 암막 (방염)",
+  "◎ Timberlook": "◎ 팀버룩 뷰",
+  "◎ Parma (Blackout)": "◎ 파르마 암막",
+  "Naomi (Semi Blackout)": "나오미 암막 (방염/비방염 택)",
+  "Dublin": "더블린",
+  "Lafia (Semi Blackout)": "라피아 암막",
+  " Lydia (Blackout/Non-Blackout)": "리디아 암막 (방염/비방염 택)",
+  "Libera": "리베라",
+  "Linen Zebra": "린넨 지브라",
+  "Monaco": "모나코",
+  "Morning FR": "모닝 (일부방염)",
+  "Viar (Semi Blackout)": "비아르 암막 (방염/비방염 택)",
+  "Bilbao (Semi Blackout)": "빌바오 암막",
+  "Cezanne (Blackout)": "세잔(퍼펙트)암막",
+  "Adela F/R (Semi Blackout)": "아델라 암막 (방염)",
+  "Andorra (Semi Blackout)": "안도라 암막",
+  "Olive": "올리브",
+  "Karaman (Blackout)": "카라만 암막",
+  "Krabi": "크라비",
+  "Phoenix (Semi Blackout)": "휘닉스 암막",
+  "◎ Coral": "◎ Coral  코랄",
+  "◎ Halong Bay": "◎ Halong Bay 하롱베이 하롱 베이",
+  "◎ Polar night Blackout F.R": "◎ Polar night 폴라나이트 폴라 나이트",
+  "◎ Glitter ": "◎ 글리터",
+  "◎ Lenola Foam (Blackout)": "◎ 레놀라 폼 암막",
+  "◎ Rain": "◎ 레인",
+  "◎ Makalu Form (Blackout)": "◎ 마칼루 폼 암막",
+  "◎ Mestia ": "◎ 메스티아",
+  "◎ Millet (Perfect) (Blackout) ": "◎ 밀레 (퍼펙트)암막",
+  "◎ Vivid ": "◎ 비비드",
+  "◎ Sunscreen 4TW ": "◎ 썬스크린 4TW",
+  "◎ Sunflat F.R": "◎ 썬플렛 방염",
+  "◎ Ecoscreen foam (Blackout) ": "◎ 에코스크린 폼 암막",
+  "◎ Ecoflat ": "◎ 에코플랫",
+  "◎ Elvas ": "◎ 엘바스",
+  "◎ Cherokee Foam (Blackout)": "◎ 체로키 폼 암막",
+  "◎ Tahiti ": "◎ 타히티",
+  "◎ Trevi ": "◎ 트레비",
+  "Marina Foam F.R (Blackout)": "마리나 폼 암막 (방염)",
+  "Marina Foam (Blackout)": "마리나 폼 암막 (비방염)",
+  "Radena F.R": "라데나 (방염)",
+  "VGR B/O": "VGR 암막 (방염)",
+  "Granada": "그라나다",
+  "Grend F.R": "그렌드 (방염)",
+  "Nouvelle F.R (Blackout)": "누벨 암막 (방염)",
+  "Lamong": "라몽",
+  "Sunscreen Rex 5%": "렉스 (방염)",
+  "Mild": "마일드",
+  "Morea": "모레아",
+  "Salt Lake Foam (Blackout) ": "솔트레이크 암막 (방염)",
+  "Sindy F.R": "신디 (방염)",
+  "Sunscreen 3N 1%": "썬스크린 3N1% (방염)",
+  "Sunscreen 3N 1% Metal": "썬스크린 3N1% 메탈 (방염)",
+  "Sunscreen 3N 3%": "썬스크린 3N3% (방염)",
+  "Sunscreen 3N 3% Metal": "썬스크린 3N3% 메탈 (방염)",
+  "Sunscreen 4DP (1%)": "썬스크린 4DP (1%)(방염)",
+  "Sunscreen 4N (3%)": "썬스크린 4N3% (방염)",
+  "Sunhill": "썬힐",
+  "Ariji": "아리지",
+  "Ecoscreen F.R": "에코스크린 방염",
+  "Excel F.R (Blackout)": "엑셀 암막 (방염)",
+  "Wellington Foam (Blackout)": "웰링턴 폼 암막",
+  "Jade": "제이드",
+  "County": "카운티",
+  "Capri (Blackout/Non-Blackout)": "카프리 (방염/비방염 택)",
+  "Cosca Foam (Blackout)": "코스카 폼 암막",
+  "Torino F.R (Blackout)": "토리노 암막 (방염)",
+  "Pastel F.R": "파스텔 (방염)",
+  "Sunscreen Haim 3%": "하임 (방염)",
+  "Hatchland": "해치랜드",
+  "White Garden": "화이트가든"
+};
+    const normalizeSearch = text => String(text || "").normalize("NFKC").toLocaleLowerCase().replace(/[\s·◎()]/g, "");
+
     function populateFabrics(cat, preserve){
-      const search = $("fabricSearch").value.trim().toLocaleLowerCase();
+      const search = normalizeSearch($("fabricSearch").value);
       const fSel = $("fabric");
       const selected = preserve ? fSel.selectedOptions[0] : null;
       const previous = selected ? selected.dataset.cat + "\u0000" + selected.value : "";
@@ -349,7 +446,7 @@
       const categories = search ? Object.keys(DATA.groups || {}) : [cat];
       categories.forEach(group=>{
         const items = (DATA.groups?.[group] || []).filter(it=>
-          !search || (it.display + " " + it.original).toLocaleLowerCase().includes(search)
+          !search || normalizeSearch(it.display + " " + it.original + " " + (KOREAN_FABRIC_NAMES[it.original] || "")).includes(search)
         );
         if(!items.length) return;
         const container = search ? document.createElement("optgroup") : fSel;
