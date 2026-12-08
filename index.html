@@ -80,7 +80,7 @@
       </div>
       <div id="details" class="details hidden small">
         <div>Diameter = <b id="diameter">-</b> mm, Fabric thickness/pitch = <b id="e6">-</b></div>
-        <div>Formula: <code>I = ((-2π·diameter) + √((2π·diameter)^2 + 8π·height·fabricThickness)) / (2π·fabricThickness)</code></div>
+        <div>Formula: <code>Total thickness = √(diameter² + 4·wound length·fabric thickness / π)</code></div>
         <div>I = <b id="i6">-</b></div>
       </div>
     </div>
@@ -369,8 +369,8 @@
 
       let I = NaN, G = NaN;
       if(effH >= 0 && diameter > 0 && e6 > 0){
-        I = ((-2*Math.PI*diameter) + Math.sqrt((2*Math.PI*diameter)**2 + 8*Math.PI*effH*e6)) / (2*Math.PI*e6);
-        G = diameter + 2*I*e6;
+        G = Math.sqrt(diameter**2 + 4*effH*e6/Math.PI);
+        I = (G - diameter) / (2*e6);
       }
 
       $("g6").textContent = Number.isFinite(G) ? G.toFixed(1) : "-";
