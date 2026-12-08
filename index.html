@@ -70,7 +70,10 @@
 
     <div style="margin-top:8px">
       <label>Fabric Type</label>
-      <select id="fabric"></select>
+      <label for="fabricSearch">Fabric Search</label>
+      <input id="fabricSearch" type="search" placeholder="Search all categories by name" autocomplete="off" />
+      <select id="fabric" aria-label="Fabric Type" style="margin-top:8px"></select>
+      <div id="fabricSearchStatus" class="small muted" aria-live="polite"></div>
     </div>
 
     <div class="out" style="margin-top:12px">
@@ -285,7 +288,7 @@
 
     function getCompatibility(limit, g6){
       let cls = "no";
-      let label = "Not compatible";
+      let label = g6 > 0 ? "Not compatible" : "Select a fabric";
 
       if(g6 > 0){
         if(g6 <= limit - 3){
@@ -332,26 +335,66 @@
       });
     }
 
-    function setCategory(cat){
-      document.querySelectorAll(".catbtn").forEach(el=>{
-        el.classList.toggle("active", el.dataset.cat === cat);
-      });
+    function markCategory(cat){
+      document.querySelectorAll(".catbtn").forEach(el=>el.classList.toggle("active", el.dataset.cat === cat));
+    }
 
+    function populateFabrics(cat, preserve){
+      const search = $("fabricSearch").value.trim().toLocaleLowerCase();
       const fSel = $("fabric");
+      const selected = preserve ? fSel.selectedOptions[0] : null;
+      const previous = selected ? selected.dataset.cat + "\u0000" + selected.value : "";
       fSel.innerHTML = "";
-
-      const items = DATA.groups?.[cat] || [];
-      items.forEach((it, i)=>{
-        const o = document.createElement("option");
-        o.value = it.original;
-        o.textContent = it.display;
-        const isDefault = (it.original === DATA.defaults?.fabric_original);
-        if(i === 0 || isDefault) o.selected = true;
-        fSel.appendChild(o);
+      let count = 0;
+      const categories = search ? Object.keys(DATA.groups || {}) : [cat];
+      categories.forEach(group=>{
+        const items = (DATA.groups?.[group] || []).filter(it=>
+          !search || (it.display + " " + it.original).toLocaleLowerCase().includes(search)
+        );
+        if(!items.length) return;
+        const container = search ? document.createElement("optgroup") : fSel;
+        if(search){ container.label = group; fSel.appendChild(container); }
+        items.forEach(it=>{
+          const o = document.createElement("option");
+          o.value = it.original;
+          o.textContent = it.display;
+          o.dataset.cat = group;
+          if(group + "\u0000" + it.original === previous) o.selected = true;
+          container.appendChild(o);
+          count++;
+        });
       });
-
+      if(!count){
+        const o = document.createElement("option");
+        o.value = "";
+        o.textContent = "No fabrics found.";
+        fSel.appendChild(o);
+      } else if(!preserve && !search){
+        const def = [...fSel.options].find(o=>o.value === DATA.defaults?.fabric_original);
+        if(def) def.selected = true;
+      }
+      fSel.disabled = !count;
+      $("fabricSearchStatus").textContent = search ? (count ? count + " fabrics found" : "No fabrics found.") : "";
+      const active = fSel.selectedOptions[0]?.dataset.cat;
+      if(active) markCategory(active);
       recalc();
     }
+
+    function setCategory(cat){
+      $("fabricSearch").value = "";
+      markCategory(cat);
+      populateFabrics(cat, false);
+    }
+
+    $("fabricSearch").addEventListener("input", ()=>{
+      const cat = document.querySelector(".catbtn.active")?.dataset.cat;
+      populateFabrics(cat, true);
+    });
+    $("fabric").addEventListener("change", ()=>{
+      const cat = $("fabric").selectedOptions[0]?.dataset.cat;
+      if(cat) markCategory(cat);
+      recalc();
+    }, true);
 
     function recalc(){
       const height = parseFloat($("height").value || 0);
